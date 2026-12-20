@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Watch Fraction Fork suggest two different teaching moves from the same written fraction answer.">
+  <title>Fraction Fork · Demo</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .demo { width: min(100% - 2rem, 61rem); padding-block: 1.6rem 2rem; }
+    .demo h1 { font-size: clamp(2.4rem, 6.6vw, 4.6rem); }
+    .demo video { width: 100%; max-height: 75vh; background: var(--blue-deep); border-radius: .7rem; display: block; }
+    .demo-meta { color: var(--muted); margin-block: .65rem; }
+    .demo ul { max-width: 66ch; }
+    .demo li { margin-block: .4rem; }
+    .demo a, .mast-row a { color: var(--blue-deep); font-weight: 700; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <header class="masthead"><div class="wrap mast-row">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Fraction Fork</div>
+    <a href="../">Try the app</a>
+  </div></header>
+  <main class="wrap demo">
+    <h1>Watch the walkthrough</h1>
+    <p class="demo-meta">46 seconds · Captions on screen</p>
+    <video controls playsinline preload="metadata" aria-label="Fraction Fork walkthrough">
+      <source src="./fraction-fork-demo.webm" type="video/webm">
+      Your browser can open the downloadable video below.
+    </video>
+    <p class="demo-meta"><a href="./fraction-fork-demo.webm" download>Download the video</a></p>
+    <details>
+      <summary>Read the walkthrough</summary>
+      <ul>
+        <li>A pupil writes 1/4 + 2/4 = 3/8. That answer can come from adding tops and bottoms or finding the average.</li>
+        <li>Fraction Fork asks the pupil to add 1/2 and 1/4 because the strategies predict different replies.</li>
+        <li>For 2/6 the app suggests keeping the piece size fixed. For 3/8 it suggests comparing the sum and midpoint on a number line.</li>
+        <li>For 7/8, which falls outside its predictions, the app asks the teacher to inspect the pupil’s steps.</li>
+        <li>The fraction strips check the original sum. The app’s reasoning runs in the browser.</li>
+      </ul>
+    </details>
+  </main>
+</body>
+</html>
