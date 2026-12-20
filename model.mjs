@@ -112,7 +112,8 @@ function chooseFollowUp(posterior, history, seen) {
 export function analyze(history) {
   let posterior = strategies.map(() => 1 / strategies.length);
   let sharedMatches = strategies.map((_, i) => i);
-  let unmatched = false;
+  let outsideCount = 0;
+  let distinctiveRepliesAfterOutside = 0;
   const seen = new Set();
 
   for (const observation of history) {
@@ -122,8 +123,12 @@ export function analyze(history) {
     const { predictions, chance } = responseModel(observation);
     const response = key(observation.answer);
     if (!predictions.includes(response)) {
-      unmatched = true;
+      outsideCount += 1;
+      distinctiveRepliesAfterOutside = 0;
       continue;
+    }
+    if (outsideCount && predictions.filter((prediction) => prediction === response).length === 1) {
+      distinctiveRepliesAfterOutside += 1;
     }
     sharedMatches = sharedMatches.filter((i) => predictions[i] === response);
     posterior = normalize(posterior.map((p, i) => p * chance(i, response)));
@@ -133,13 +138,24 @@ export function analyze(history) {
   ranking.sort((a, b) => b.probability - a.probability);
 
   const top = ranking[0];
-  const supported = history.length >= 2 && sharedMatches.length === 1 && !unmatched
+  const supported = history.length >= 2 && sharedMatches.length === 1
     && top.probability >= 0.8;
+  // A single unmodeled reply is still worth inspecting. Offer a tentative move only
+  // when three other observations agree and two later questions isolate the strategy.
+  const recovered = outsideCount === 1 && history.length >= 4 && distinctiveRepliesAfterOutside >= 2;
+  let recommendation = null;
+  if (supported && !outsideCount) recommendation = top;
+  if (supported && recovered) {
+    recommendation = {
+      ...top,
+      prompt: `${top.prompt} Two later answers support this direction. Ask the pupil to explain the earlier reply as well.`,
+    };
+  }
   return {
     ranking,
     next: chooseFollowUp(posterior, history, seen),
-    recommendation: supported ? top : null,
-    caution: unmatched ? 'unmatched' : sharedMatches.length === 0 ? 'mixed' : null,
+    recommendation,
+    caution: outsideCount && !recommendation ? 'unmatched' : sharedMatches.length === 0 ? 'mixed' : null,
   };
 }
 

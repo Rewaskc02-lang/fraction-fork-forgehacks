@@ -13,7 +13,7 @@ python3 -m http.server 8772 --bind 127.0.0.1
 1. Select **Read the answer**. Both adding the tops and bottoms and finding the average explain the sample answer of **3/8**.
 2. The model chooses **1/2 + 1/4** as a follow-up. Select **2/6** to see a lesson about fixed units.
 3. Select **Undo last**, then **3/8** to see a different lesson about sums and midpoints.
-4. Use **New case** to enter your own pair of positive proper fractions with denominators up to 12. A pupil response can be a nonnegative fraction or whole number. For classroom use, enter fractions without names or other student identifiers.
+4. Use **New case** to enter your own pair of positive proper fractions with denominators up to 12. Pupil responses can be nonnegative fractions, whole numbers, terminating decimals with up to three decimal places, or mixed numbers like `1 1/4`. For classroom use, enter the maths without names or other student identifiers.
 
 Each teaching move comes with a plain-language prompt. Open **See how the answers fit each strategy** for the model scores.
 
@@ -23,7 +23,7 @@ The app represents four hypotheses about the strategy behind an answer. Each pre
 
 The engine scores unused questions from twelve starting examples and additional questions built with denominators the pupil has used. For each question, it subtracts expected posterior entropy from current entropy. When questions tie within floating-point tolerance, it favors those that reuse more of the pupil’s denominators. The UI shows the leading strategies, makes the selected question available, and provides a reason for asking it. The solution strips use exact arithmetic independently of inference.
 
-A targeted teaching move requires at least two distinct observations, one strategy that can explain all of them, and a model weight of at least 80%. Otherwise the app suggests gathering more evidence or asking the pupil to explain their work. The model uses hand-authored strategies, equal priors, an assumed slip rate and synthetic examples. It has no classroom calibration or measured learning gains. Teachers should use the result to plan a conversation.
+A targeted teaching move requires at least two distinct observations, one strategy that can explain the responses, and a model weight of at least 80%. After one reply outside the model, a tentative teaching move requires three agreeing observations, with two later replies each isolating the same strategy. The app still asks the teacher to inspect the earlier reply. Conflicting strategy evidence or a second reply outside the model keeps the model from recommending a specific lesson. The model uses hand-authored strategies, equal priors and an assumed slip rate. A published-data check measures which written answers it can handle. Fraction Fork’s learning impact has yet to be tested with teachers and pupils.
 
 ## Tests and recovery
 
@@ -37,7 +37,7 @@ node tests/browser.mjs
 
 The browser tests use a clean Chromium session and write screenshots to `../review` by default. Override the address with `APP_URL` and the artifact location with `ARTIFACT_DIR`. Visit [model disabled](http://127.0.0.1:8772/?model-off) to reproduce the visible recovery path. Reading written work still yields the sum and fraction strips. The browser suite also blocks the actual model file to check that path without the query flag.
 
-Run `node tests/compare-follow-ups.mjs` to reproduce the fixed-bank comparison across 8,844 simulated cases. [Evaluation results and limitations](EVALUATION.md)
+[Evaluation results and reproduction steps](EVALUATION.md) cover a public study’s 240 written answers, the fixed-bank comparison, and the simulated stress test.
 
 ## Architecture and dependencies
 

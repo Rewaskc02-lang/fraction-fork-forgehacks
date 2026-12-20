@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { add, commonUnits, key, parseFraction, problemKey } from '../fractions.mjs';
-import { analyze, example, informationGain } from '../model.mjs';
+import { analyze, example, informationGain, strategies } from '../model.mjs';
 
 const response = (question, answer) => ({ ...question, answer: parseFraction(answer) });
 
@@ -17,6 +17,15 @@ test('rejects zero denominators, out-of-range operands, and malformed text', () 
   assert.throws(() => parseFraction('5/4', { operand: true }), /proper fraction/);
   assert.throws(() => parseFraction('1/13', { operand: true }), /up to 12/);
   assert.throws(() => parseFraction('1/3 plus 2/3'), /Enter a fraction/);
+});
+
+test('reads decimal and mixed-number replies as exact fractions', () => {
+  assert.deepEqual(parseFraction('0.375'), [3, 8]);
+  assert.deepEqual(parseFraction('.5'), [1, 2]);
+  assert.deepEqual(parseFraction('1 5/12'), [17, 12]);
+  assert.throws(() => parseFraction('1 5/4'), /mixed number/);
+  assert.throws(() => parseFraction('1 0/0'), /greater than zero/);
+  assert.throws(() => parseFraction('0.75', { operand: true }), /Enter a fraction/);
 });
 
 test('keeps the collision ambiguous and chooses an informative probe', () => {
@@ -55,6 +64,32 @@ test('abstains when no single strategy predicts both observed answers', () => {
   const model = analyze([example, response(next, '3/4')]);
   assert.equal(model.recommendation, null);
   assert.equal(model.caution, 'mixed');
+});
+
+test('allows a tentative lesson after a single outside reply and two later corroborations', () => {
+  const combine = strategies.find(({ id }) => id === 'combine');
+  const history = [example, response(analyze([example]).next, '7/8')];
+  for (let i = 0; i < 2; i += 1) {
+    const result = analyze(history);
+    assert.equal(result.recommendation, null);
+    history.push({ ...result.next, answer: combine.predict(result.next) });
+  }
+  const result = analyze(history);
+  assert.equal(result.recommendation.id, 'combine');
+  assert.match(result.recommendation.prompt, /explain the earlier reply/);
+});
+
+test('still abstains when the later pattern conflicts or contains another outside reply', () => {
+  const combine = strategies.find(({ id }) => id === 'combine');
+  const average = strategies.find(({ id }) => id === 'average');
+  const history = [example, response(analyze([example]).next, '7/8')];
+  const third = analyze(history).next;
+  history.push({ ...third, answer: combine.predict(third) });
+  const fourth = analyze(history).next;
+  const conflict = analyze([...history, { ...fourth, answer: average.predict(fourth) }]);
+  const outside = analyze([...history, { ...fourth, answer: [12, 1] }]);
+  assert.equal(conflict.recommendation, null);
+  assert.equal(outside.recommendation, null);
 });
 
 test('selects a different useful probe for an unseen correct answer', () => {

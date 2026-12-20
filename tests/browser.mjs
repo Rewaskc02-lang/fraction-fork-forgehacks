@@ -6,6 +6,12 @@ const base = process.env.APP_URL ?? 'http://127.0.0.1:8772/';
 const output = process.env.ARTIFACT_DIR ?? '../review';
 const browser = await chromium.launch();
 await mkdir(output, { recursive: true });
+
+async function readProbe(page) {
+  return page.locator('.probe-math .fraction').evaluateAll((fractions) =>
+    fractions.map((fraction) => [...fraction.children].map((part) => Number(part.textContent))));
+}
+
 const tests = [
   ['desktop, both branches, undo and equivalent entry', async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -66,8 +72,7 @@ const tests = [
       await page.getByLabel('Second fraction').fill('1/11');
       await page.getByLabel('Pupil’s answer').fill('2/18');
       await page.getByRole('button', { name: /Read the answer/ }).click();
-      const addends = await page.locator('.probe-math .fraction').evaluateAll((fractions) =>
-        fractions.map((fraction) => [...fraction.children].map((part) => Number(part.textContent))));
+      const addends = await readProbe(page);
       assert.deepEqual(addends.map(([, denominator]) => denominator).sort((a, b) => a - b), [7, 11]);
 
       const [left, right] = addends;
@@ -75,6 +80,46 @@ const tests = [
         .fill(`${left[0] + right[0]}/${left[1] + right[1]}`);
       await page.getByRole('button', { name: 'Record', exact: true }).click();
       await page.getByRole('heading', { name: 'Keep the unit fixed' }).waitFor();
+    } finally {
+      await page.close();
+    }
+  }],
+  ['accepts decimal and mixed-number answers through the existing fields', async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(base);
+      await page.getByRole('button', { name: /Read the answer/ }).click();
+      await page.getByLabel('Pupil’s response').fill('0.375');
+      await page.getByRole('button', { name: 'Record', exact: true }).click();
+      await page.getByRole('heading', { name: 'Compare the sum and the midpoint' }).waitFor();
+
+      await page.getByRole('button', { name: 'New case' }).click();
+      await page.getByLabel('First fraction').fill('3/4');
+      await page.getByLabel('Second fraction').fill('2/3');
+      await page.getByLabel('Pupil’s answer').fill('1 5/12');
+      await page.getByRole('button', { name: /Read the answer/ }).click();
+      await page.getByText(/The written answer is equivalent to the sum/).waitFor();
+    } finally {
+      await page.close();
+    }
+  }],
+  ['offers tentative guidance only after two corroborations following an outside reply', async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(base);
+      await page.getByRole('button', { name: /Read the answer/ }).click();
+      const answer = page.getByLabel('Pupil’s response');
+      const record = page.getByRole('button', { name: 'Record', exact: true });
+      await answer.fill('7/8');
+      await record.click();
+      await page.getByRole('heading', { name: 'An answer falls outside the model' }).waitFor();
+      for (let i = 0; i < 2; i += 1) {
+        const [left, right] = await readProbe(page);
+        await answer.fill(`${left[0] + right[0]}/${left[1] + right[1]}`);
+        await record.click();
+      }
+      await page.getByRole('heading', { name: 'Keep the unit fixed' }).waitFor();
+      await page.getByText(/Ask the pupil to explain the earlier reply as well/).waitFor();
     } finally {
       await page.close();
     }
