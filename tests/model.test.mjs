@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, commonUnits, key, parseFraction } from '../fractions.mjs';
+import { add, commonUnits, key, parseFraction, problemKey } from '../fractions.mjs';
 import { analyze, example, informationGain } from '../model.mjs';
 
 const response = (question, answer) => ({ ...question, answer: parseFraction(answer) });
@@ -61,8 +61,16 @@ test('selects a different useful probe for an unseen correct answer', () => {
   const custom = { left: [2, 7], right: [1, 7], answer: [3, 7] };
   const { next } = analyze([custom]);
   assert.notDeepEqual(next, analyze([example]).next);
+  assert.ok([next.left[1], next.right[1]].includes(7), 'the follow-up should build on sevenths');
   const result = analyze([custom, response(next, key(add(next.left, next.right)))]);
   assert.equal(result.recommendation.id, 'common');
+});
+
+test('can ask a new question that keeps both of the original denominators', () => {
+  const work = { left: [1, 7], right: [1, 11], answer: [2, 18] };
+  const { next } = analyze([work]);
+  assert.deepEqual([next.left[1], next.right[1]].sort((a, b) => a - b), [7, 11]);
+  assert.notEqual(problemKey(next), problemKey(work));
 });
 
 test('prevents counting duplicate questions even when operands are reversed', () => {

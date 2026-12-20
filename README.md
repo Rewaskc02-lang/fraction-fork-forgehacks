@@ -21,7 +21,7 @@ Each teaching move comes with a plain-language prompt. Open **See how the answer
 
 The app represents four hypotheses about the strategy behind an answer. Each predicts a fraction exactly. Equivalent fractions share a response category. The engine starts from a uniform prior and performs a Bayesian update with each unique question. For each strategy, its predicted answer has likelihood 0.86. The remaining likelihood is split uniformly across other predicted answers and an outside category. The outside category has the same likelihood for every strategy, so an unrecognized answer leaves the relative weights unchanged.
 
-The engine scores the unused questions in a twelve-question bank. For each question, it subtracts expected posterior entropy from current entropy. It considers all predicted answers and the outside category, with ties following question-bank order. The UI shows the leading strategies, makes the highest scoring question available, and provides a reason for asking it. The solution strips use exact arithmetic independently of inference.
+The engine scores unused questions from twelve starting examples and additional questions built with denominators the pupil has used. For each question, it subtracts expected posterior entropy from current entropy. When questions tie within floating-point tolerance, it favors those that reuse more of the pupil’s denominators. The UI shows the leading strategies, makes the selected question available, and provides a reason for asking it. The solution strips use exact arithmetic independently of inference.
 
 A targeted teaching move requires at least two distinct observations, one strategy that can explain all of them, and a model weight of at least 80%. Otherwise the app suggests gathering more evidence or asking the pupil to explain their work. The model uses hand-authored strategies, equal priors, an assumed slip rate and synthetic examples. It has no classroom calibration or measured learning gains. Teachers should use the result to plan a conversation.
 
@@ -36,6 +36,8 @@ node tests/browser.mjs
 ```
 
 The browser tests use a clean Chromium session and write screenshots to `../review` by default. Override the address with `APP_URL` and the artifact location with `ARTIFACT_DIR`. Visit [model disabled](http://127.0.0.1:8772/?model-off) to reproduce the visible recovery path. Reading written work still yields the sum and fraction strips. The browser suite also blocks the actual model file to check that path without the query flag.
+
+Run `node tests/compare-follow-ups.mjs` to reproduce the fixed-bank comparison across 8,844 simulated cases. [Evaluation results and limitations](EVALUATION.md)
 
 ## Architecture and dependencies
 

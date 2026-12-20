@@ -2,6 +2,7 @@ import { add, key, problemKey } from './fractions.mjs';
 
 const OTHER = 'other';
 const SLIP = 0.14;
+const GAIN_TOLERANCE = 1e-9;
 
 export const strategies = [
   {
@@ -38,7 +39,7 @@ export const strategies = [
 ];
 
 const problem = (a, b, c, d) => ({ left: [a, b], right: [c, d] });
-const bank = [
+export const starterQuestions = [
   problem(1, 2, 1, 4), problem(1, 3, 1, 3), problem(1, 3, 1, 6),
   problem(2, 3, 1, 3), problem(2, 5, 1, 5), problem(1, 4, 1, 8),
   problem(1, 2, 1, 6), problem(1, 3, 2, 5), problem(3, 4, 2, 3),
@@ -74,6 +75,40 @@ export function informationGain(prior, question) {
   return entropy(prior) - expectedEntropy;
 }
 
+function chooseFollowUp(posterior, history, seen) {
+  const familiar = new Set(history.flatMap(({ left, right }) => [left[1], right[1]]));
+  const denominators = [...new Set([2, 3, 4, ...familiar])].sort((a, b) => a - b);
+  const fractions = denominators.flatMap((d) => d === 2 ? [[1, d]] : [[1, d], [2, d]]);
+  const questions = [...starterQuestions];
+  for (const [i, left] of fractions.entries()) {
+    for (const right of fractions.slice(i)) {
+      if (familiar.has(left[1]) || familiar.has(right[1])) questions.push({ left, right });
+    }
+  }
+
+  const used = new Set(seen);
+  const scored = [];
+  let highestGain = -Infinity;
+  for (const question of questions) {
+    const id = problemKey(question);
+    if (used.has(id)) continue;
+    used.add(id);
+    const gain = informationGain(posterior, question);
+    const familiarCount = [question.left[1], question.right[1]]
+      .filter((denominator) => familiar.has(denominator)).length;
+    highestGain = Math.max(highestGain, gain);
+    scored.push({ question, gain, familiarCount });
+  }
+
+  // Keep information gain primary. Among ties, build on the denominators already in use.
+  let best = null;
+  for (const candidate of scored) {
+    if (highestGain - candidate.gain > GAIN_TOLERANCE) continue;
+    if (!best || candidate.familiarCount > best.familiarCount) best = candidate;
+  }
+  return best ? { ...best.question, gain: best.gain } : null;
+}
+
 export function analyze(history) {
   let posterior = strategies.map(() => 1 / strategies.length);
   let sharedMatches = strategies.map((_, i) => i);
@@ -97,16 +132,12 @@ export function analyze(history) {
   const ranking = strategies.map((strategy, i) => ({ ...strategy, probability: posterior[i] }));
   ranking.sort((a, b) => b.probability - a.probability);
 
-  const questions = bank.filter((question) => !seen.has(problemKey(question)))
-    .map((question) => ({ ...question, gain: informationGain(posterior, question) }))
-    .sort((a, b) => Math.abs(a.gain - b.gain) < 1e-9 ? 0 : b.gain - a.gain);
-
   const top = ranking[0];
   const supported = history.length >= 2 && sharedMatches.length === 1 && !unmatched
     && top.probability >= 0.8;
   return {
     ranking,
-    next: questions[0] ?? null,
+    next: chooseFollowUp(posterior, history, seen),
     recommendation: supported ? top : null,
     caution: unmatched ? 'unmatched' : sharedMatches.length === 0 ? 'mixed' : null,
   };

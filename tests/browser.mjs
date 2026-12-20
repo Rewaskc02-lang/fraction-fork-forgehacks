@@ -57,6 +57,28 @@ const tests = [
       await page.close();
     }
   }],
+  ['custom follow-up keeps the written denominators', async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(base);
+      await page.getByRole('button', { name: 'New case' }).click();
+      await page.getByLabel('First fraction').fill('1/7');
+      await page.getByLabel('Second fraction').fill('1/11');
+      await page.getByLabel('Pupil’s answer').fill('2/18');
+      await page.getByRole('button', { name: /Read the answer/ }).click();
+      const addends = await page.locator('.probe-math .fraction').evaluateAll((fractions) =>
+        fractions.map((fraction) => [...fraction.children].map((part) => Number(part.textContent))));
+      assert.deepEqual(addends.map(([, denominator]) => denominator).sort((a, b) => a - b), [7, 11]);
+
+      const [left, right] = addends;
+      await page.getByLabel('Pupil’s response')
+        .fill(`${left[0] + right[0]}/${left[1] + right[1]}`);
+      await page.getByRole('button', { name: 'Record', exact: true }).click();
+      await page.getByRole('heading', { name: 'Keep the unit fixed' }).waitFor();
+    } finally {
+      await page.close();
+    }
+  }],
   ['model file unavailable, sum remains available', async () => {
     const page = await browser.newPage();
     try {
