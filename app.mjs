@@ -3,7 +3,9 @@ import { add, commonUnits, key, parseFraction } from './fractions.mjs';
 const element = (id) => document.getElementById(id);
 const workForm = element('work-form');
 const probe = element('probe-body');
+const samplePreview = probe.innerHTML;
 const interpretation = element('interpretation');
+const lesson = document.querySelector('.ledger');
 const errorBanner = element('model-error');
 const modelStatus = element('model-status');
 let model;
@@ -59,8 +61,8 @@ function reset(sample) {
     field.removeAttribute('aria-invalid');
   });
   element('strips').hidden = true;
-  probe.innerHTML = '<p>Read the written answer to see which follow-up could clarify the pupil’s thinking.</p>';
-  interpretation.innerHTML = '<p class="empty">Record written work to compare possible strategies.</p>';
+  probe.innerHTML = sample ? samplePreview : '<p>Enter the pupil’s work and select <strong>Read the answer</strong> to find a follow-up.</p>';
+  lesson.hidden = true;
   modelStatus.textContent = '';
   workForm.elements.left.focus();
 }
@@ -91,7 +93,7 @@ function renderInterpretation() {
     const matches = ranking.filter((item) => key(item.predict(history[0])) === key(history[0].answer));
     heading = matches.length > 1 ? 'One answer fits several strategies' : 'One answer is a starting point';
     explanation = matches.length > 1
-      ? `${matches.map((item) => item.name).join(' and ')} both fit this work. Use a follow-up that separates their predictions.`
+      ? 'Ask the follow-up and listen for how the pupil chose the denominator.'
       : 'A follow-up helps check whether the pupil uses the same reasoning on a different problem.';
   }
   if (caution) {
@@ -102,14 +104,15 @@ function renderInterpretation() {
     heading = recommendation.lesson;
     explanation = recommendation.prompt;
   }
+  lesson.hidden = false;
   modelStatus.textContent = heading;
-  interpretation.innerHTML = `<div class="evidence">
+  interpretation.innerHTML = `<div class="move"><h2 id="teaching-move" tabindex="-1">${heading}</h2><p>${explanation}</p></div>
+    <details class="evidence"><summary>See how the answers fit each strategy</summary>
+    <p>These scores compare four possible strategies for the work entered.</p>
     <div class="weights" aria-label="Relative model weights">${ranking.map((item) => {
       const percent = (item.probability * 100).toFixed(1);
       return `<div class="weight"><span>${item.name}</span><meter min="0" max="1" value="${item.probability}" aria-label="${item.name} model weight"></meter><strong>${percent}%</strong></div>`;
-    }).join('')}</div>
-    <div class="move"><p class="eyebrow">Teaching move</p><h3>${heading}</h3><p>${explanation}</p></div>
-  </div>`;
+    }).join('')}</div></details>`;
 }
 
 function renderProbe() {
@@ -120,24 +123,24 @@ function renderProbe() {
     `<li>${equation(item)} = ${fraction(item.answer)}${i === count - 1 ? ' <button type="button" data-undo>Undo last</button>' : ''}</li>`).join('');
   const list = count ? `<ol class="responses" aria-label="Recorded follow-up answers">${recorded}</ol>` : '';
   if (!next || recommendation || history.length >= 4) {
-    probe.innerHTML = `${list}<p>Use the teaching move below to continue the conversation.</p>`;
+    probe.innerHTML = `${list}<a class="jump" href="#teaching-move">See the teaching move <span aria-hidden="true">↓</span></a>`;
     return;
   }
   const contenders = ranking.filter((item) => item.probability >= 0.35);
   const separates = contenders.length === 2
     && key(contenders[0].predict(next)) !== key(contenders[1].predict(next));
   const why = separates
-    ? `The two leading strategies predict different answers here (${contenders.map((item) => item.predict(next).join('/')).join(' and ')}).`
-    : 'This question is expected to distinguish the remaining strategies most clearly.';
-  probe.innerHTML = `${list}<div class="probe-math equation">${equation(next)}</div><p class="why">${why}</p>
+    ? `Both explanations fit the first answer. Here, one gives <strong>${contenders[0].predict(next).join('/')}</strong> and the other gives <strong>${contenders[1].predict(next).join('/')}</strong>.`
+    : 'Use this question to see if the same reasoning fits a new problem.';
+  probe.innerHTML = `${list}<div class="question"><p>Ask the pupil to add</p><div class="probe-math equation">${equation(next)}</div></div><p class="why">${why}</p>
     <form id="followup-form" novalidate>
       <label for="followup">Pupil’s response</label>
       <div class="follow-row"><input id="followup" name="response" placeholder="e.g. 1/3" maxlength="12" aria-describedby="follow-error" required><button type="submit" class="primary">Record</button></div>
       <p id="follow-error" class="error" role="alert"></p>
     </form>
-    ${isSample ? `<div class="sample-actions"><span>Try a sample response</span>${model.sampleResponses(next).map((value) =>
-      `<button type="button" data-answer="${value.join('/')}">${value.join('/')}</button>`).join('')}</div>` : ''}
-    <details class="gain"><summary>Why this question?</summary><p>The model estimates ${next.gain.toFixed(2)} bits of information gain by averaging over possible replies. It compares questions the pupil has yet to see in this case.</p></details>`;
+    ${isSample ? `<div class="sample-actions"><span>Or try a sample reply</span><div>${model.sampleResponses(next).map((value) =>
+      `<button type="button" data-answer="${value.join('/')}">${value.join('/')}</button>`).join('')}</div></div>` : ''}
+    <details class="gain"><summary>Why this question?</summary><p>Of the unused questions, this one does the best job of separating the likely strategies. Expected information gain is ${next.gain.toFixed(2)} bits.</p></details>`;
 }
 
 function refresh() {
@@ -147,7 +150,7 @@ function refresh() {
     renderInterpretation();
   } catch {
     probe.innerHTML = '<p>The reasoning model could not finish. The checked sum is still available. Read the written answer again to restart the analysis.</p>';
-    interpretation.innerHTML = '<p class="empty">No strategy suggestion is available.</p>';
+    lesson.hidden = true;
     modelStatus.textContent = 'Analysis unavailable';
   }
 }
@@ -173,21 +176,24 @@ workForm.addEventListener('submit', async (event) => {
 });
 
 workForm.addEventListener('input', () => {
+  const leftSample = isSample;
   isSample = false;
   element('case-type').textContent = 'Your case';
-  if (!history.length) return;
+  if (!history.length && !leftSample) return;
   history = [];
+  result = null;
   element('strips').hidden = true;
   element('probe-count').textContent = '';
   probe.innerHTML = '<p>Read the updated written answer to get a follow-up.</p>';
-  interpretation.innerHTML = '<p class="empty">The written work changed. Read the answer again to update the evidence.</p>';
+  lesson.hidden = true;
   modelStatus.textContent = '';
 });
 
 function record(answer) {
   history.push({ left: result.next.left, right: result.next.right, answer });
   refresh();
-  element('probe-heading').focus();
+  const nextFocus = result?.recommendation ? element('teaching-move') : element('probe-heading');
+  nextFocus?.focus();
 }
 
 probe.addEventListener('submit', (event) => {

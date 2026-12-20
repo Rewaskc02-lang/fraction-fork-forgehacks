@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A teacher workspace for choosing a follow-up when a fraction answer has more than one explanation.">
-  <meta name="theme-color" content="#18231f">
+  <meta name="theme-color" content="#faf3e4">
   <title>Fraction Fork · Fraction reasoning workspace</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
@@ -14,27 +14,26 @@
   <header class="masthead">
     <div class="wrap mast-row">
       <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Fraction Fork</div>
-      <span class="mast-label">Teacher workspace <span aria-hidden="true">/</span> Fraction addition</span>
-      <button type="button" id="new-case">New case</button>
+      <button type="button" id="new-case"><span aria-hidden="true">＋</span> New case</button>
     </div>
   </header>
   <main id="main" class="wrap" tabindex="-1">
     <div class="intro">
       <div>
-        <p class="eyebrow">Elementary mathematics</p>
-        <h1>Read the reasoning.</h1>
-        <p class="intro-copy">Use a pupil’s written answer to choose what to ask next.</p>
+        <p class="eyebrow topic">For teachers · Fraction addition</p>
+        <h1>Same answer.<br class="hero-break"> <em>Different thinking.</em></h1>
+        <p class="intro-copy">Start with what a pupil wrote. Find the next question that reveals how they got there.</p>
       </div>
-      <button type="button" id="load-example">↻ Load sample work</button>
+      <button type="button" id="load-example"><span aria-hidden="true">↻</span> Load sample work</button>
     </div>
     <noscript><p class="notice">Enable JavaScript to use the fraction workspace. The analysis runs in your browser.</p></noscript>
     <p id="model-error" class="notice" role="alert" hidden></p>
     <div class="workspace">
       <section class="work" aria-labelledby="work-heading">
-        <div class="section-top"><p class="eyebrow">Written work</p><span class="case-type" id="case-type">Sample case</span></div>
+        <div class="section-top"><p class="eyebrow"><span class="step">1</span> Read the work</p><span class="case-type" id="case-type">Sample case</span></div>
         <h2 id="work-heading">What did the pupil write?</h2>
         <form id="work-form" novalidate>
-          <div class="worksheet" id="worksheet">
+          <div class="worksheet">
             <div class="equation inputs">
               <label><span>First fraction</span><input name="left" value="1/4" autocomplete="off" maxlength="12" required></label>
               <span class="operator" aria-hidden="true">+</span>
@@ -44,22 +43,29 @@
             </div>
           </div>
           <p id="work-error" class="error" role="alert"></p>
-          <div class="actions"><button class="primary" type="submit">Read the answer <span aria-hidden="true">↗</span></button><small>Use n/d, for example 2/3.</small></div>
+          <div class="actions"><button class="primary" type="submit">Read the answer <span aria-hidden="true">→</span></button><small>Enter fractions like 2/3.</small></div>
         </form>
         <div id="strips" class="strips" hidden></div>
       </section>
       <section class="probe" aria-labelledby="probe-heading">
-        <div class="section-top"><p class="eyebrow">Follow-up</p><span id="probe-count" class="case-type"></span></div>
-        <h2 id="probe-heading" tabindex="-1">Ask one more question.</h2>
-        <div id="probe-body"><p>Read the written answer to see which follow-up could clarify the pupil’s thinking.</p></div>
+        <div class="section-top"><p class="eyebrow"><span class="step">2</span> Ask a follow-up</p><span id="probe-count" class="case-type"></span></div>
+        <h2 id="probe-heading" tabindex="-1">What could you ask next?</h2>
+        <div id="probe-body">
+          <div class="fork">
+            <div class="fork-start">3/8</div>
+            <div class="fork-paths"><span>Add tops and bottoms?</span><span>Find the average?</span></div>
+          </div>
+          <p class="probe-intro">Read the sample to find a question that tells these two explanations apart.</p>
+        </div>
       </section>
     </div>
-    <section class="ledger" aria-labelledby="ledger-heading">
-      <div class="ledger-intro"><div><p class="eyebrow">Interpretation</p><h2 id="ledger-heading">What fits the evidence?</h2></div><p id="model-status" role="status"></p></div>
-      <div id="interpretation"><p class="empty">Record written work to compare possible strategies.</p></div>
+    <section class="ledger" aria-labelledby="ledger-heading" hidden>
+      <p class="eyebrow" id="ledger-heading"><span class="step">3</span> Choose a teaching move</p>
+      <p id="model-status" class="visually-hidden" role="status"></p>
+      <div id="interpretation"></div>
     </section>
     <footer class="footer">
-      <details><summary>How suggestions are made</summary><p>The model starts with four equally likely strategies. Each answer updates their relative weights. The next question is chosen from a bank by expected information gain. The weights illustrate how these four strategies fit the work. They are uncalibrated and should guide a conversation with the pupil.</p></details>
+      <details><summary>How suggestions are made</summary><p>Fraction Fork compares four possible ways to add fractions. Each answer changes how well those strategies fit. The app chooses a follow-up that is likely to tell the strategies apart. The scores use a hand-built model and should guide a conversation with the pupil.</p></details>
       <span>Runs in this browser · No student records saved</span>
     </footer>
   </main>

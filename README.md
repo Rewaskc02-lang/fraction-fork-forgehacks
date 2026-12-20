@@ -15,6 +15,8 @@ python3 -m http.server 8772 --bind 127.0.0.1
 3. Select **Undo last**, then **3/8** to see a different lesson about sums and midpoints.
 4. Use **New case** to enter your own pair of positive proper fractions with denominators up to 12. A pupil response can be a nonnegative fraction or whole number. For classroom use, enter fractions without names or other student identifiers.
 
+Each teaching move comes with a plain-language prompt. Open **See how the answers fit each strategy** for the model scores.
+
 ## How the model works
 
 The app represents four hypotheses about the strategy behind an answer. Each predicts a fraction exactly. Equivalent fractions share a response category. The engine starts from a uniform prior and performs a Bayesian update with each unique question. For each strategy, its predicted answer has likelihood 0.86. The remaining likelihood is split uniformly across other predicted answers and an outside category. The outside category has the same likelihood for every strategy, so an unrecognized answer leaves the relative weights unchanged.

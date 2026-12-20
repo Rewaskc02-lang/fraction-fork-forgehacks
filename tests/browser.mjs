@@ -14,8 +14,15 @@ const tests = [
     page.on('pageerror', (error) => errors.push(error.message));
     try {
       await page.goto(base);
+      await page.screenshot({ path: `${output}/fraction-fork-start.png`, fullPage: true });
       await page.getByRole('button', { name: /Read the answer/ }).click();
-      await page.getByText('One answer fits several strategies', { exact: true }).first().waitFor();
+      await page.getByRole('heading', { name: 'One answer fits several strategies' }).waitFor();
+      const details = page.getByText('See how the answers fit each strategy', { exact: true });
+      const scores = page.getByText('46.2%', { exact: true }).first();
+      assert.equal(await scores.isVisible(), false);
+      await details.click();
+      await scores.waitFor();
+      await details.click();
       await page.screenshot({ path: `${output}/fraction-fork-workspace.png`, fullPage: true });
       await page.getByRole('button', { name: '2/6', exact: true }).click();
       await page.getByRole('heading', { name: 'Keep the unit fixed' }).waitFor();
@@ -100,7 +107,10 @@ const tests = [
       await page.keyboard.type('2/6');
       await page.keyboard.press('Enter');
       await page.getByRole('heading', { name: 'Keep the unit fixed' }).waitFor();
-      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'teaching-move');
+      await page.keyboard.press('Shift+Tab');
+      assert.match(await page.evaluate(() => document.activeElement.textContent), /See the teaching move/);
+      await page.keyboard.press('Shift+Tab');
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Undo last');
       await page.keyboard.press('Enter');
       await page.getByLabel('Pupil’s response').waitFor();
